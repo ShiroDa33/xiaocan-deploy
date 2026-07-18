@@ -1,0 +1,11 @@
+.git
+target
+logs
+*.log
+.env
+.env.*
+.idea
+.vscode
+images
+migrations
+README.md

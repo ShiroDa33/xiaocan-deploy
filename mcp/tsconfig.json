@@ -1,0 +1,7 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/weather-mcp" },
+    { "path": "./packages/xiaocan-workflow-mcp" }
+  ]
+}

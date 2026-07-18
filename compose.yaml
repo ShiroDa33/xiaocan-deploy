@@ -1,0 +1,117 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-xiaocan}
+      MYSQL_USER: ${MYSQL_USER:?set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./xiaochan/ddl.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks:
+      - database
+
+  backend:
+    build:
+      context: ./xiaochan
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DB: ${MYSQL_DATABASE:-xiaocan}
+      MYSQL_USER: ${MYSQL_USER:?set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      XIAOCAN_MCP_URL: http://127.0.0.1:7788
+      XIAOCAN_MCP_BRIDGE_TOKEN: ${XIAOCAN_MCP_BRIDGE_TOKEN:?set XIAOCAN_MCP_BRIDGE_TOKEN in .env}
+      XIAOCAN_MCP_OWNER_USER_ID: ${XIAOCAN_MCP_OWNER_USER_ID:-2}
+      XIAOCAN_MCP_TIMEOUT_MS: ${XIAOCAN_MCP_TIMEOUT_MS:-7000}
+      JAVA_OPTS: ${JAVA_OPTS:--Xms128m -Xmx256m -XX:+ExitOnOutOfMemoryError}
+      WAIT_FOR_MCP: "true"
+      MCP_WAIT_HOST: 127.0.0.1
+      MCP_WAIT_PORT: 7788
+    volumes:
+      - backend-logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "-I", "http://127.0.0.1:10234/api/location/cityCode"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    expose:
+      - "10234"
+    networks:
+      - application
+      - database
+
+  mcp:
+    build:
+      context: ./mcp
+    restart: unless-stopped
+    init: true
+    network_mode: service:backend
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      PORT: 7788
+      MCP_HOST: 127.0.0.1
+      XIAOCAN_MCP_BRIDGE_TOKEN: ${XIAOCAN_MCP_BRIDGE_TOKEN:?set XIAOCAN_MCP_BRIDGE_TOKEN in .env}
+      XIAOCAN_RPC_TIMEOUT_MS: ${XIAOCAN_RPC_TIMEOUT_MS:-5000}
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const net=require('net');const s=net.connect(7788,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),1000)"
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./xiaocan-front
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+      mcp:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - application
+
+networks:
+  application:
+  database:
+    internal: true
+
+volumes:
+  mysql-data:
+  backend-logs:

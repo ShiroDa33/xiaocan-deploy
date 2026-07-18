@@ -1,0 +1,9 @@
+.git
+node_modules
+dist
+logs
+*.log
+.env
+.env.*
+.idea
+.vscode

@@ -1,0 +1,23 @@
+{
+  "name": "mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP monorepo",
+  "scripts": {
+    "start:weather": "pnpm --filter weather-mcp start",
+    "start:xiaocan": "pnpm --filter xiaocan-workflow-mcp start",
+    "dev:xiaocan": "pnpm --filter xiaocan-workflow-mcp dev",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol"
+  ],
+  "author": "zhoukailian",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.17.30",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

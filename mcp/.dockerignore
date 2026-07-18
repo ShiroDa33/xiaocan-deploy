@@ -1,0 +1,15 @@
+.git
+node_modules
+dist
+logs
+data
+*.log
+.env
+.env.*
+auth.json
+packages/*/auth.json
+.idea
+.vscode
+docs
+packages/weather-mcp
+package-lock.json
