@@ -29,34 +29,6 @@ Redis 当前不是运行依赖。Java 必须保持单实例，因为验证码和
 - 部署验收保持所有监控停用，只调用页面和只读接口，不调用真实抢单 RPC。
 - 没有域名和 HTTPS 时保持 `WEB_BIND_ADDRESS=127.0.0.1`，通过 SSH 隧道访问。
 
-## VPS 准备
-
-需要 64 位 Linux、Docker Engine 和 Docker Compose plugin。建议至少 2 GB
-内存和 10 GB 可用磁盘。防火墙只需开放 SSH；配置域名和 HTTPS 后再开放
-`80/443`，不要开放 `3306`、`10234` 或 `7788`。
-
-```bash
-git clone https://github.com/ShiroDa33/xiaocan-deploy.git
-cd xiaocan-deploy
-cp .env.example .env
-chmod 600 .env
-```
-
-编辑 `.env`，为两个 MySQL 密码和 `XIAOCAN_MCP_BRIDGE_TOKEN` 分别生成
-新的随机值。例如：
-
-```bash
-openssl rand -hex 32
-```
-
-不要把 `.env`、数据库备份、`auth.json` 或日志提交到 Git。
-
-启动前先做配置预检：
-
-```bash
-docker compose --env-file .env config --quiet
-```
-
 ## 导入当前数据库
 
 数据库包含本站 Token、小蚕 X-Sivir 和抢单幂等账本，备份文件必须视为密钥。
